@@ -14,6 +14,8 @@ jobs:
           ref: main             # set the branch to merge to
           fetch-depth: 0
       - run: | 
+          git config --global user.email "dgomes@ua.pt"
+          git config --global user.name "Diogo Gomes (GH Action)"
           git remote add -f upstream https://github.com/dgomes/ia-snakes.git
           git remote -v
           git branch --all
