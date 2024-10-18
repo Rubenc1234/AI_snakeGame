@@ -13,58 +13,34 @@ program_icon = pygame.image.load("data/icon2.png")
 pygame.display.set_icon(program_icon)
 
 
-def avoid_obstacles(self, state, head):
+def avoid_obstacles(state, head):
 
     pass
 
-def calculate_distance(self, head, item):
+def calculate_distance(head, item):
     
     pass
 
-def no_selfkill(self, head, item):
+def no_selfkill(head, item):
 
     pass
 
-def decide_direction(self, head, item):
+def decide_move(snake_head, food):
     
     # head = [x,y]
-    x,y = head
-    z,w = item
-    if x < z :
-        x += 1
-    elif z < x:
-        x -= 1
-    elif y > w:
-        y -= 1
-    else : y += 1
-    head = x,y
-    return head
+    x, y = snake_head
+    food_x, food_y = food[:2]
 
-
-def decide_move(self, state):
-    # ver moviemntos possiveis a partir da cabeça
-    snake_head = state['snakes'][0]['body'][0]
-
-    # visao limitada da cobra
-    sight = state['snakes'][0]['sight']
-    #lista de todas as frutas
-    food = state['food']
-
-    if not food:
-        return "avoid_obstaculos(state, snake_head, sight)"
-
-    # usar distância de Manhattan
-    # closest_food = "calcular a fruta mais proxima"
-
-    target_direction = decide_direction(self, snake_head, food[0])
-
-    food[0].pop()
-
-    # verificar se target_direction is sade
-
-    return target_direction
-    
-    # "avoid_obstaculos(state, snake_head, sight)"
+    if x < food_x:
+        return "d"  # Move right
+    elif x > food_x:
+        return "a"  # Move left
+    elif y < food_y:
+        return "s"  # Move down
+    elif y > food_y:
+        return "w"  # Move up
+    else:
+        return "d"  # default
 
 
 
@@ -89,19 +65,28 @@ async def agent_loop(server_address="localhost:8000", agent_name="student"):
                 )  # print the state, you can use this to further process the game state
                 # Next lines are only for the Human Agent, the key values are nonetheless the correct ones!
 
-                key = decide_move(state)
+                body = state.get("body", [])
+                foods = state.get("food", [])
+
+                if body:
+                    snake_head = body[0]
+
+                if foods:
+                    food = foods[0]
+                    # Decide o movimento baseado na posição da comida
+                    key = decide_move(snake_head, food)
+                else:
+                    # Se não houver comida, continue se movendo para a direita
+                    key = "d"
 
 
                 await websocket.send(
                     json.dumps({"cmd": "key", "key": key})
                 )  # send key command to server - you must implement this send in the AI agent
-                break
+
             except websockets.exceptions.ConnectionClosedOK:
                 print("Server has cleanly disconnected us")
                 return
-
-            # Next line is not needed for AI agent
-            pygame.display.flip()
 
 
 # DO NOT CHANGE THE LINES BELLOW
