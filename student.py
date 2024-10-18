@@ -13,6 +13,61 @@ program_icon = pygame.image.load("data/icon2.png")
 pygame.display.set_icon(program_icon)
 
 
+def avoid_obstacles(self, state, head):
+
+    pass
+
+def calculate_distance(self, head, item):
+    
+    pass
+
+def no_selfkill(self, head, item):
+
+    pass
+
+def decide_direction(self, head, item):
+    
+    # head = [x,y]
+    x,y = head
+    z,w = item
+    if x < z :
+        x += 1
+    elif z < x:
+        x -= 1
+    elif y > w:
+        y -= 1
+    else : y += 1
+    head = x,y
+    return head
+
+
+def decide_move(self, state):
+    # ver moviemntos possiveis a partir da cabeça
+    snake_head = state['snakes'][0]['body'][0]
+
+    # visao limitada da cobra
+    sight = state['snakes'][0]['sight']
+    #lista de todas as frutas
+    food = state['food']
+
+    if not food:
+        return "avoid_obstaculos(state, snake_head, sight)"
+
+    # usar distância de Manhattan
+    # closest_food = "calcular a fruta mais proxima"
+
+    target_direction = decide_direction(self, snake_head, food[0])
+
+    food[0].pop()
+
+    # verificar se target_direction is sade
+
+    return target_direction
+    
+    # "avoid_obstaculos(state, snake_head, sight)"
+
+
+
 async def agent_loop(server_address="localhost:8000", agent_name="student"):
     """Example client loop."""
     async with websockets.connect(f"ws://{server_address}/player") as websocket:
@@ -33,36 +88,14 @@ async def agent_loop(server_address="localhost:8000", agent_name="student"):
                     state
                 )  # print the state, you can use this to further process the game state
                 # Next lines are only for the Human Agent, the key values are nonetheless the correct ones!
-                key = ""
-                for event in pygame.event.get():
-                    if event.type == pygame.QUIT:
-                        pygame.quit()
 
-                    if event.type == pygame.KEYDOWN:
-                        if event.key == pygame.K_UP:
-                            key = "w"
-                        elif event.key == pygame.K_LEFT:
-                            key = "a"
-                        elif event.key == pygame.K_DOWN:
-                            key = "s"
-                        elif event.key == pygame.K_RIGHT:
-                            key = "d"
-                        elif event.key == pygame.K_SPACE:
-                            key = " "
-                        elif event.key == pygame.K_a:
-                            key = "A"
-                        elif event.key == pygame.K_b:
-                            key = "B"
+                key = decide_move(state)
 
-                        elif event.key == pygame.K_d:
-                            import pprint
 
-                            pprint.pprint(state)
-
-                        await websocket.send(
-                            json.dumps({"cmd": "key", "key": key})
-                        )  # send key command to server - you must implement this send in the AI agent
-                        break
+                await websocket.send(
+                    json.dumps({"cmd": "key", "key": key})
+                )  # send key command to server - you must implement this send in the AI agent
+                break
             except websockets.exceptions.ConnectionClosedOK:
                 print("Server has cleanly disconnected us")
                 return
