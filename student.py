@@ -17,30 +17,42 @@ def avoid_obstacles(state, head):
 
     pass
 
-def calculate_distance(head, item):
-    
-    pass
+def calculate_distance(head_x, head_y, food):
+    food_x, food_y = food[:2]
+    return abs(head_x - food_x) + abs(head_y - food_y) 
 
 def no_selfkill(head, item):
 
     pass
 
-def decide_move(snake_head, food):
+def decide_move(snake_head, food, snake_body):
     
     # head = [x,y]
     x, y = snake_head
-    food_x, food_y = food[:2]
 
-    if x < food_x:
-        return "d"  # Move right
-    elif x > food_x:
-        return "a"  # Move left
-    elif y < food_y:
-        return "s"  # Move down
-    elif y > food_y:
-        return "w"  # Move up
-    else:
-        return "d"  # default
+    possible_moves = {
+        "d": (x + 1, y),  # Direita
+        "a": (x - 1, y),  # Esquerda
+        "s": (x, y + 1),  # Baixo
+        "w": (x, y - 1)   # Cima
+    }
+
+    safe_moves = []
+    for direction, next_pos in possible_moves.items():
+        print("next_pos: " + str(next_pos))
+        if next_pos not in map(tuple, snake_body):
+            safe_moves.append(direction)
+            print("choosed: " + str(next_pos))
+
+    # Se não houver movimentos seguros, retorna um movimento padrão
+    if not safe_moves:
+        return "d"
+
+    # Escolhe o movimento seguro mais próximo da comida
+    best_move = min(safe_moves, key=lambda move: calculate_distance(possible_moves[move][0], possible_moves[move][1], food[:2]))
+    print(best_move)
+
+    return best_move
 
 
 
@@ -74,7 +86,7 @@ async def agent_loop(server_address="localhost:8000", agent_name="student"):
                 if foods:
                     food = foods[0]
                     # Decide o movimento baseado na posição da comida
-                    key = decide_move(snake_head, food)
+                    key = decide_move(snake_head, food, body)
                 else:
                     # Se não houver comida, continue se movendo para a direita
                     key = "d"
