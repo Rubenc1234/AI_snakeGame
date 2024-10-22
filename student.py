@@ -12,6 +12,19 @@ pygame.init()
 program_icon = pygame.image.load("data/icon2.png")
 pygame.display.set_icon(program_icon)
 
+def find_foods(sight):
+    food_coordinates = []
+    # x -> sight keys
+    for x in sight:
+        # y -> sight values
+        for y in sight[x]:
+            # Check if is food
+            if  sight[x][y] == 2 or sight[x][y] == 3:
+                food_coordinates.append((int(x), int(y)))
+            #else:
+                #print("nothing\n")
+    return food_coordinates
+
 
 def avoid_obstacles(state, head):
 
@@ -78,13 +91,24 @@ async def agent_loop(server_address="localhost:8000", agent_name="student"):
                 # Next lines are only for the Human Agent, the key values are nonetheless the correct ones!
 
                 body = state.get("body", [])
-                foods = state.get("food", [])
+                sight = state.get("sight", {})
+                print("body:  " + str(body))
+                print("\n")
 
                 if body:
                     snake_head = body[0]
+                    print("snake_head:  " + str(snake_head))
+                    print("\n")
+
+                # lista de coordenadas de comida (food and super food)
+                foods = find_foods(sight)
+                print("foods: " + str(foods))
+                print("\n")
+
 
                 if foods:
                     food = foods[0]
+                    print("food:  " + str(food))
                     # Decide o movimento baseado na posição da comida
                     key = decide_move(snake_head, food, body)
                 else:
