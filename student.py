@@ -43,31 +43,23 @@ def no_selfkill(head, item):
 # esta bosta faz self kill !!!
 # ahhhhhhhhhhhhhhhhhhh
 # ahahahhahah
-def decide_move2(snake_head, range, map_size, current_direction, snake_body):
+def decide_move2(snake_head, range2, map_size, current_direction, snake_body):
     x, y = snake_head
-    border_distance = range           # Distância para ver a borda
-    vertical_step = range * 2 + 1   # Passos para baixo para explorar novas áreas
-
-    if current_direction in ["a", "d"]:
-        # Se está a menos de 'vertical_step' da borda, ajuste o passo para o máximo possível
-        max_vertical_step = min(vertical_step, map_size[1] - y - 1 if current_direction == "s" else y)
-        if max_vertical_step < 3:  # Se for muito pequeno, talvez não valha a pena [we hope so ;) ]
-            max_vertical_step = 0
-    else:
-        max_vertical_step = vertical_step
+    border_distance = range2           # Distância para ver a borda
+    vertical_step = range2 * 2 + 1   # Passos para baixo para explorar novas áreas
 
     possible_moves = {
-        "d": (x + border_distance, y),  # Direita
-        "a": (x - border_distance, y),  # Esquerda
-        "s": (x, y + max_vertical_step),  # Baixo
-        "w": (x, y - max_vertical_step)   # Cima
+        "d": (x + 1, y),  # Direita
+        "a": (x - 1, y),  # Esquerda
+        "s": (x, y + 1),  # Baixo
+        "w": (x, y - 1)   # Cima
     }
     
     # se for ["a", "d"]
     # senao continua (na mesma direção)
     if current_direction in ["a", "d"]:
         # se e conseguir ver a borda (0 ou map_size[0])
-        if (x - range == 0 and current_direction == "a") or (x + range == map_size[0] and current_direction == "d"):
+        if (x - range2 == 0 and current_direction == "a") or (x + range2 == map_size[0] and current_direction == "d"):
             # ve se pode ir para baixo, senao vai para cima
             next_move = "s" if y + vertical_step < map_size[1] else "w"
             # ver distancia ate borda > range, mas menor que range * 2 +1
@@ -83,7 +75,7 @@ def decide_move2(snake_head, range, map_size, current_direction, snake_body):
         else:
             next_move = current_direction
     else:
-        if (y + range == map_size[1] and current_direction == "s") or (y - range < 0 and current_direction == "w"):
+        if (y + range2 == map_size[1] and current_direction == "s") or (y - range2 < 0 and current_direction == "w"):
             # Muda para um movimento horizontal
             next_move = "d" if x + border_distance < map_size[0] else "a"
         else:
@@ -163,14 +155,14 @@ async def agent_loop(server_address="localhost:8000", agent_name="student"):
                     state
                 )  # print the state, you can use this to further process the game state
                 # Next lines are only for the Human Agent, the key values are nonetheless the correct ones!
-                snake = state.get("snakes", {})
+                
                 body = state.get("body", [])
                 sight = state.get("sight", {})
                 #print("sight:  " + str(sight))
                 #print("\n")
                 size = state.get("size", [])
-                range = state.get("range")
-                print("range:  " + str(range))
+                range2 = state.get("range")
+                print("range:  " + str(range2))
                 print("\n")
                 print("body:  " + str(body))
                 print("\n")
@@ -197,7 +189,7 @@ async def agent_loop(server_address="localhost:8000", agent_name="student"):
                     key = decide_move(snake_head, food, body)
                 elif body:
                     current_direction = "d"
-                    key = decide_move2(snake_head, range, map_size, current_direction, body)
+                    key = decide_move2(snake_head, range2, map_size, current_direction, body)
                     #print("map_size: " + str(map_size))
                 else:
                     # Se não houver comida, continue se movendo para a direita
