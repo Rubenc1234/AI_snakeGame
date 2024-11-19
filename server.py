@@ -95,7 +95,7 @@ class GameServer:
                 await client.send(json.dumps(info))
             except Exception:
                 to_remove.append(client)
-                client.close()
+                await client.close()
         for client in to_remove:
             if isinstance(original_group, dict):
                 del original_group[client]        
@@ -210,6 +210,7 @@ class GameServer:
                             game_record = {
                                 "player": player.name,
                                 "score": self.game.snakes[player.name].score,
+                                "players": self.number_of_players, 
                             }
                             requests.post(self.grading, json=game_record, timeout=2)
                 except RequestException as err:
