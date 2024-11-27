@@ -1,215 +1,274 @@
-"""Example client."""
 import asyncio
 import getpass
 import json
 import os
-
-# Next 4 lines are not needed for AI agents, please remove them from your code!
-import pygame
 import websockets
+import random
 
-pygame.init()
-program_icon = pygame.image.load("data/icon2.png")
-pygame.display.set_icon(program_icon)
+count = 1
+directions_priorities = {"w":[8,0], "d":[8,0], "s":[8,0], "a":[8,0]}
+directions_cost = {"w":0, "d":0, "s":0, "a":0}
+zigzag_row = "d"
+zigzag_column = "s"
+range_dif_count = [0, ""]
+moves = []
+chasing_flag = False
 
-def find_foods(sight):
-    food_coordinates = []
-    # x -> sight keys
-    for x in sight:
-        # y -> sight values
-        for y in sight[x]:
-            # Check if is food
-            #print("sight[x][y]" + str(sight[x][y]))
-            if  sight[x][y] == 2 or sight[x][y] == 3:
-                
-                food_coordinates.append((int(x), int(y)))
-            #else:
-                #print("nothing\n")
-    return food_coordinates
+def move_in_direction(pos, direction):
+    if direction == "w":
+        return (pos[0], pos[1] - 1)
+    elif direction == "d":
+        return (pos[0] + 1, pos[1])
+    elif direction == "s":
+        return (pos[0], pos[1] + 1)
+    elif direction == "a":
+        return (pos[0] - 1, pos[1])
+
+def heuristic(a, b):
+    return abs(a[0] - b[0]) + abs(a[1] - b[1])
+
+def a_star_search(snake, target, grid_size=(48, 24)):
+    global obstacles
+    open_list = [(0, snake[0], [])]  # (cost, current position, path)
+    cost_so_far = {snake[0]: 0}
+    visited = set()
+
+    while open_list:
+        open_list.sort(key=lambda x: x[0])
+        _, current, path = open_list.pop(0)
+
+        # Early exit if the target is reached
+        if current == target:
+            return path + [current]
+
+        # Avoid revisiting nodes
+        if current in visited:
+            continue
+        visited.add(current)
+
+        for direction in ["w", "d", "s", "a"]:
+            next_pos = move_in_direction(current, direction)
+            if not in_bounds(next_pos, grid_size) or next_pos in obstacles:
+                continue
+
+            new_cost = cost_so_far[current] + 1
+            if next_pos not in cost_so_far or new_cost < cost_so_far[next_pos]:
+                cost_so_far[next_pos] = new_cost
+                priority = new_cost + heuristic(target, next_pos)
+                open_list.append((priority, next_pos, path + [current]))
+
+    return []  # Return an empty path if no solution is found
 
 
-def avoid_obstacles(state, head):
+def in_bounds(pos, grid_size):
+    return 0 <= pos[0] < grid_size[0] and 0 <= pos[1] < grid_size[1]
 
-    pass
-
-def calculate_distance(head_x, head_y, food):
-    food_x, food_y = food[:2]
-    return abs(head_x - food_x) + abs(head_y - food_y) 
-
-def no_selfkill(head, item):
-
-    pass
-
-# esta bosta faz self kill !!!
-# ahhhhhhhhhhhhhhhhhhh
-# ahahahhahah
-def decide_move2(snake_head, range2, map_size, current_direction, snake_body):
-    x, y = snake_head
-    border_distance = range2           # Distância para ver a borda
-    vertical_step = range2 * 2 + 1   # Passos para baixo para explorar novas áreas
-
-    possible_moves = {
-        "d": (x + 1, y),  # Direita
-        "a": (x - 1, y),  # Esquerda
-        "s": (x, y + 1),  # Baixo
-        "w": (x, y - 1)   # Cima
-    }
-    
-    # se for ["a", "d"]
-    # senao continua (na mesma direção)
-    if current_direction in ["a", "d"]:
-        # se e conseguir ver a borda (0 ou map_size[0])
-        if (x - range2 == 0 and current_direction == "a") or (x + range2 == map_size[0] and current_direction == "d"):
-            # ve se pode ir para baixo, senao vai para cima
-            next_move = "s" if y + vertical_step < map_size[1] else "w"
-            # ver distancia ate borda > range, mas menor que range * 2 +1
-            # se for temos que ir ver a mesma, para nao deixar caminhos por ver
-            #if y + vertical_step < map_size[1]:
-            #    next_move = "s"
-            #elif y + range  < map_size[1]:
-            #    next_move = "s"
-            #elif y - range  > map_size[1]:
-            #    next_move = "w"
-            #else:
-            #    "w"
-        else:
-            next_move = current_direction
+def def_limits(snake, current_aim, range):
+    if current_aim == "a":
+        order_directions_priorities(["d"], 1)
+    elif current_aim == "d":
+        order_directions_priorities(["a"], 1)
+    elif current_aim == "s":
+        order_directions_priorities(["w"], 1)
     else:
-        if (y + range2 == map_size[1] and current_direction == "s") or (y - range2 < 0 and current_direction == "w"):
-            # Muda para um movimento horizontal
-            next_move = "d" if x + border_distance < map_size[0] else "a"
-        else:
-            next_move = current_direction
+        order_directions_priorities(["s"], 1)
+    def_map_limits(snake, range)
 
-    # NAO CONFIO NISTO, TENHO Q FAZER DO NEXT_POS UMA LISTA E TER VARIAS OPÇOES POSSIVEIS...MAYBE
-    # obtem a proxiam posiçao conforme o mov. escolhido
-    next_pos = possible_moves[next_move]
-    print("next_pos" + str(next_pos))
-    # ve se esta no corpo da cobra
-    if next_pos in map(tuple, snake_body):
-        # lista de safe moves (nao estao no corpo da cobra)
-        safe_moves = [direction for direction, pos in possible_moves.items() if pos not in map(tuple, snake_body)]
-        print("safe_moves: " + str(safe_moves))
-        if safe_moves:
-            # Priorizar movimentos próximos da direção original
-            if current_direction in safe_moves:
-                next_move = current_direction
+def def_map_limits(snake, range):
+    global zigzag_row, zigzag_column, range_dif_count, chasing_flag, transverse
+    range = range - 1
+    print(chasing_flag)
+    if snake[0][0] - range <= 0:
+        if snake[0][0] == 0:
+            if not transverse:
+                order_directions_priorities(["a"], 1)
             else:
-                next_move = safe_moves[0]  # Escolhe o primeiro movimento seguro
+                order_directions_priorities(["a"], 5)
         else:
-            # Se não houver movimentos seguros, retorne um movimento padrão
-            next_move = "d"
+            if not chasing_flag:
+                order_directions_priorities(["a"], 5)
+        zigzag_row = "d"
+        range_dif_count[1] = zigzag_column
+        range_dif_count[0] = range_dif_count[0] - 1
+    elif snake[0][0] + range >= 47:
+        if snake[0][0] == 47:
+            if not transverse:
+                order_directions_priorities(["d"], 1)
+            else:
+                order_directions_priorities(["d"], 5)
+        else:
+            if not chasing_flag:
+                order_directions_priorities(["d"], 5)
+        zigzag_row = "a"
+        range_dif_count[1] = zigzag_column
+        range_dif_count[0] = range_dif_count[0] - 1
+    if snake[0][1] - range <= 0:
+        if snake[0][1] == 0:
+            if not transverse:
+                order_directions_priorities(["w"], 1)
+            else:
+                order_directions_priorities(["w"], 5)
+        else:
+            if not chasing_flag:
+                order_directions_priorities(["w"], 5)
+        zigzag_column = "s"
+    elif snake[0][1] + range >= 23:
+        if snake[0][1] == 23:
+            if not transverse:
+                order_directions_priorities(["s"], 1)
+            else:
+                order_directions_priorities(["s"], 5)
+        else:
+            if not chasing_flag:
+                order_directions_priorities(["s"], 5)
+        zigzag_column = "w"
 
-    return next_move
-        
+def change_row(snake):
     
+    global zigzag_row, zigzag_column, range_dif_count, search_moves
+    order_directions_priorities(zigzag_row, 13)
+    if snake[0][0] == 0:
+        order_directions_priorities(zigzag_column, 13)
+    elif snake[0][0] == 47:
+        order_directions_priorities(zigzag_column, 13)
+    else:
+        number = 1 if zigzag_row == 'd' else -1
+        #if (snake[0][0] + number, snake[1]):
+        #    search_moves = a_star_search(snake, [snake[0][1], snake[0][0]+number*2])
+        print(obstacles)
 
-def decide_move(snake_head, food, snake_body):
-    
-    # head = [x,y]
-    x, y = snake_head
+def sight_control(snake, sight, steps):
+    global obstacles, transverse, chasing_flag
+    food_coordinates = []
+    for x in sight:
+        for y in sight[x]:
+            pos = (int(x), int(y))
+            if sight[x][y] == 1:
+                if not transverse and abs(int(x)-snake[0][0])+abs(int(y)-snake[0][1])<=1:
+                    order_directions_priorities(get_aim(pos, snake), 1)
+                obstacles.add(pos)
+            elif sight[x][y] == 2:
+                food_coordinates.append(pos)
+            elif sight[x][y] == 3:
+                if abs(int(x)-snake[0][0])+abs(int(y)-snake[0][1])<=1 and steps < 2700 and transverse:
+                    order_directions_priorities(get_aim(pos, snake), 2)
+                else:
+               	    if steps > 2700 or not transverse:
+                        food_coordinates.append(pos)
+            elif sight[x][y] == 4 and (((snake[0][0] == int(x) or snake[0][1] == int(y)) and (snake[0] != list(pos)))):
+                order_directions_priorities(get_aim(pos, snake), 3)
+                if heuristic(pos,snake[0])<directions_cost[get_aim(pos,snake)]:
+                    directions_cost[get_aim(pos,snake)] = heuristic(pos,snake[0])
+    if food_coordinates:
+        chasing_flag = True
+        order_directions_priorities(get_aim(food_coordinates[0], snake), 13)
+    else:
+        chasing_flag = False
 
-    possible_moves = {
-        "d": (x + 1, y),  # Direita
-        "a": (x - 1, y),  # Esquerda
-        "s": (x, y + 1),  # Baixo
-        "w": (x, y - 1)   # Cima
-    }
+def def_body_limits(snake):
+    for i in snake[1:]:
+        if abs(i[0] - snake[0][0]) + abs(i[1] - snake[0][1]) <= 1:
+            order_directions_priorities(get_aim(i, snake), 1)
 
-    safe_moves = []
-    for direction, next_pos in possible_moves.items():
-        print("next_pos: " + str(next_pos))
-        if next_pos not in map(tuple, snake_body):
-            safe_moves.append(direction)
-            print("choosed: " + str(next_pos))
+def get_aim(target, snake):
+    xdx = target[0] - snake[0][0]
+    ydy = target[1] - snake[0][1]
+    if abs(xdx) > abs(ydy):
+        return "d" if xdx > 0 else "a"
+    else:
+        return "s" if ydy > 0 else "w"
 
-    # Se não houver movimentos seguros, retorna um movimento padrão
-    if not safe_moves:
-        return "d"
+def order_directions_priorities(keys, strength):
+    global count
+    global directions_priorities
+    for key in keys:
+        if strength<8 and directions_priorities[key][0]>strength and key != None:
+            directions_priorities[key][0]=strength
+            directions_priorities[key][1]=count
+        elif directions_priorities[key][0]>=8 and (directions_priorities[key][0]<strength or count == 0) and key != None:
+            directions_priorities[key][0]=strength
+            directions_priorities[key][1]=count
+        count+=1
 
-    # Escolhe o movimento seguro mais próximo da comida
-    best_move = min(safe_moves, key=lambda move: calculate_distance(possible_moves[move][0], possible_moves[move][1], food[:2]))
-    print(best_move)
+def order_safe_directions(safe_directions, directions_costs):
+    def get_cost(move):
+        return directions_costs.get(move, float('inf'))
+    sorted_safe_directions = sorted(safe_directions, key=get_cost)
+    return sorted_safe_directions
 
-    return best_move
-
+def choose_direction():
+    global directions_priorities, directions_cost
+    # Sort directions by three criteria:
+    # 1. Priority (higher is better -> descending order of directions_priorities[k][0])
+    # 2. Cost (lower is better -> ascending order of directions_cost[k])
+    # 3. Secondary priority value (lower is better -> ascending order of directions_priorities[k][1])
+    sorted_directions = sorted(
+        directions_priorities.keys(),
+        key=lambda k: (
+            -directions_priorities[k][0],  # Primary: higher priority first
+            directions_cost.get(k, float('inf')),  # Secondary: lower cost first
+            directions_priorities[k][1]  # Tertiary: lower secondary priority value
+        )
+    )
+    return sorted_directions[0] if sorted_directions else random.choice(["w", "d", "s", "a"])
 
 
 async def agent_loop(server_address="localhost:8000", agent_name="student"):
-    """Example client loop."""
+    global count, directions_priorities, zigzag_row, range_dif_count, obstacles, search_moves, transverse, directions_cost
     async with websockets.connect(f"ws://{server_address}/player") as websocket:
-        # Receive information about static game properties
         await websocket.send(json.dumps({"cmd": "join", "name": agent_name}))
 
-        # Next 3 lines are not needed for AI agent
-        SCREEN = pygame.display.set_mode((299, 123))
-        SPRITES = pygame.image.load("data/pad.png").convert_alpha()
-        SCREEN.blit(SPRITES, (0, 0))
+        search_moves = []
+        current_aim = None
+        forbidden, terrible, worse, bad, possible, good, important = 1,2,3,5,8,13,21
+        obstacles = set()  # Collect obstacles for A* search
 
         while True:
             try:
-                state = json.loads(
-                    await websocket.recv()
-                )  # receive game update, this must be called timely or your game will get out of sync with the server
-                print(
-                    state
-                )  # print the state, you can use this to further process the game state
-                # Next lines are only for the Human Agent, the key values are nonetheless the correct ones!
-                
-                body = state.get("body", [])
-                sight = state.get("sight", {})
-                #print("sight:  " + str(sight))
-                #print("\n")
-                size = state.get("size", [])
-                range2 = state.get("range")
-                print("range:  " + str(range2))
-                print("\n")
-                print("body:  " + str(body))
-                print("\n")
+                state = json.loads(await websocket.recv())
+                directions_priorities = {"w":[8,0], "d":[8,0], "s":[8,0], "a":[8,0]}
+                directions_cost = {"w":0, "d":0, "s":0, "a":0}
+                listDir = ["w", "d", "s", "a"]
+                if state.get("body", []):
+                    snake = state["body"]
+                    sight = state["sight"]
+                    transverse = state["traverse"]
+                    steps = state["step"]
 
-                if size:
-                    map_size = size
-                    print("map_size: " + str(map_size))
+                    sight_control(snake, sight, steps)
+                    def_limits(snake, current_aim, state["range"])
+                    def_body_limits(snake)
 
-                if body:
-                    snake_head = body[0]
-                    print("snake_head:  " + str(snake_head))
-                    print("\n")
+                    if range_dif_count[0] != 0:
+                        if range_dif_count[1] != None:
+                            order_directions_priorities(range_dif_count[1], 13)
+                            range_dif_count[1] = None
+                    else:
+                        range_dif_count[0] = state["range"] * 2
+                        range_dif_count[1] = None
+                    field_of_view = state["sight"]
 
-                # lista de coordenadas de comida (food and super food)
-                foods = find_foods(sight)
-                print("foods: " + str(foods))
-                print("\n")
+                    if len(search_moves) != 0:
+                        order_directions_priorities(search_moves.pop(0),21)
+                    change_row(snake)
 
+                current_aim = choose_direction()
+                # This should never happen, but if it does random play and pray
+                if len(current_aim) == 0:
+                    current_aim = random.choice(listDir)
 
-                if foods and body:
-                    food = foods[0]
-                    print("food:  " + str(food))
-                    # Decide o movimento baseado na posição da comida
-                    key = decide_move(snake_head, food, body)
-                elif body:
-                    current_direction = "d"
-                    key = decide_move2(snake_head, range2, map_size, current_direction, body)
-                    #print("map_size: " + str(map_size))
-                else:
-                    # Se não houver comida, continue se movendo para a direita
-                    key = "d"
-
-
-                await websocket.send(
-                    json.dumps({"cmd": "key", "key": key})
-                )  # send key command to server - you must implement this send in the AI agent
+                direction = {"cmd": "key", "key": current_aim}
+                print(direction)
+                print(directions_priorities)
+                print(state)
+                await websocket.send(json.dumps(direction))
 
             except websockets.exceptions.ConnectionClosedOK:
                 print("Server has cleanly disconnected us")
                 return
 
-
-# DO NOT CHANGE THE LINES BELLOW
-# You can change the default values using the command line, example:
-# $ NAME='arrumador' python3 client.py
 loop = asyncio.get_event_loop()
 SERVER = os.environ.get("SERVER", "localhost")
 PORT = os.environ.get("PORT", "8000")
-NAME = os.environ.get("NAME", getpass.getuser())
+NAME = os.environ.get("NAME", "shaq")
 loop.run_until_complete(agent_loop(f"{SERVER}:{PORT}", NAME))
