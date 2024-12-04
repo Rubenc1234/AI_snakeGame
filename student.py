@@ -154,7 +154,7 @@ def sight_control(snake, sight, steps):
             if sight[x][y] == 1:
                 # traverse = False -> desviar
                 if not transverse and abs(int(x)-snake[0][0])+abs(int(y)-snake[0][1])<=1:
-                    order_directions_priorities(get_aim(pos, snake), 1)
+                    order_directions_priorities(get_aim(pos, snake)[0], 1)
                 obstacles.add(pos)
             # fruits
             elif sight[x][y] == 2:
@@ -162,38 +162,52 @@ def sight_control(snake, sight, steps):
             # super fruits
             elif sight[x][y] == 3:
                 # steps < 2700 and traverse = True-> desviar
-                if abs(int(x)-snake[0][0])+abs(int(y)-snake[0][1])<=1 and steps < 2700 and transverse:
-                    order_directions_priorities(get_aim(pos, snake), 2)
+                if abs(int(x)-snake[0][0])+abs(int(y)-snake[0][1])<=1 and steps < 2000 and transverse:
+                    order_directions_priorities(get_aim(pos, snake)[0], 2)
                 else:
                     # traverse = False or steps > 2700 -> eat super fruits
-               	    if steps > 2700 or not transverse:
+               	    if steps > 2000 or not transverse:
                         food_coordinates.append(pos)
             # other snake in the same row/column
-            elif sight[x][y] == 4 and (((snake[0][0] == int(x) or snake[0][1] == int(y)) and (snake[0] != list(pos)))):
-                order_directions_priorities(get_aim(pos, snake), 3)
-                # melhor custo para desviar
-                if heuristic(pos,snake[0])<directions_cost[get_aim(pos,snake)]:
-                    directions_cost[get_aim(pos,snake)] = heuristic(pos,snake[0])
+            if sight[x][y] == 4:
+                if list(pos) in snake:
+                    if (((snake[0][0] == int(x) or snake[0][1] == int(y)) and (snake[0] != list(pos)))):
+                            # melhor custo para desviar
+                            if heuristic(pos,snake[0])<directions_cost[get_aim(pos,snake)[0]]:
+                                directions_cost[get_aim(pos,snake)] = heuristic(pos,snake[0])
+                else:
+                        if (heuristic(snake[0], pos) == 1):
+                            print("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
+                            print(get_aim(pos, snake))
+                            order_directions_priorities(get_aim(pos,snake)[0], 1)
+                        elif (heuristic(snake[0], pos) == 2):
+                            random_list = get_aim(pos, snake)
+                            for i in random_list:
+                                order_directions_priorities(i, 3)
     # se tiver comida , ir para ela
     if food_coordinates:
         chasing_flag = True
-        order_directions_priorities(get_aim(food_coordinates[0], snake), 13)
+        order_directions_priorities(get_aim(food_coordinates[0], snake)[0], 13)
     else:
         chasing_flag = False
 
 def def_body_limits(snake):
     for i in snake[1:]:
         if abs(i[0] - snake[0][0]) + abs(i[1] - snake[0][1]) <= 1:
-            order_directions_priorities(get_aim(i, snake), 1)
+            order_directions_priorities(get_aim(i, snake)[0], 1)
 
-# escolhe direçao para o target
-def get_aim(target, snake):
-    xdx = target[0] - snake[0][0]
-    ydy = target[1] - snake[0][1]
-    if abs(xdx) > abs(ydy):
-        return "d" if xdx > 0 else "a"
+def get_aim(pos, snake):
+    x_difference = pos[0]-snake[0][0]
+    y_difference = pos[1]-snake[0][1]
+    aim = []
+    axis = 0 if abs(x_difference) < abs(y_difference) else 2 if abs(x_difference) == abs(y_difference) else 1
+    if axis == 0:
+        aim.append("s" if y_difference > 0 else "w")
+    elif axis == 1:
+        aim.append("d" if x_difference > 0 else "a")
     else:
-        return "s" if ydy > 0 else "w"
+        aim.extend(["d" if x_difference > 0 else "a", "s" if y_difference > 0 else "w"])
+    return aim
 
 def order_directions_priorities(keys, strength):
     global count
@@ -307,7 +321,10 @@ def best_direction(sorted_directions, snake_body, sight):
         else:
             return random.choice(["w", "d", "s", "a"])
     """
-
+    print(future_safe_moves)
+    print(safe_moves)
+    print(future_maybe_safe_moves)
+    print(maybe_safe_moves)
     # choose the safest direction
     for d in sorted_directions:
         if d in future_safe_moves:
