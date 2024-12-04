@@ -285,7 +285,7 @@ def best_direction(sorted_directions, snake_body, sight):
 
         for direction, next_pos in future_possible_moves.items():
             if next_pos not in map(tuple, snake_body[:-1]) and next_pos not in snake_lst or (transverse and next_pos in obstacles):
-                future_safe_moves.append(direction)
+                future_safe_moves.append(d)
     
     # notar que a cobra inimiga tb se move ou seja pode ja nao estar naquela posiçao
 
