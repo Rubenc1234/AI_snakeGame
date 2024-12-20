@@ -84,7 +84,7 @@ def def_limits(snake, current_aim, range):
 def def_map_limits(snake, range):
     global zigzag_row, zigzag_column, range_dif_count, chasing_flag, transverse
     range = range - 1
-    print(chasing_flag)
+
     if snake[0][0] - range <= 0:
         if snake[0][0] == 0:
             if not transverse:
@@ -142,7 +142,7 @@ def change_row(snake):
         number = 1 if zigzag_row == 'd' else -1
         #if (snake[0][0] + number, snake[1]):
         #    search_moves = a_star_search(snake, [snake[0][1], snake[0][0]+number*2])
-        print(obstacles)
+
 
 def sight_control(snake, sight, steps):
     global obstacles, transverse, chasing_flag
@@ -177,8 +177,6 @@ def sight_control(snake, sight, steps):
                                 directions_cost[get_aim(pos,snake)] = heuristic(pos,snake[0])
                 else:
                         if (heuristic(snake[0], pos) == 1):
-                            print("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
-                            print(get_aim(pos, snake))
                             order_directions_priorities(get_aim(pos,snake)[0], 1)
                         elif (heuristic(snake[0], pos) == 2):
                             random_list = get_aim(pos, snake)
@@ -243,8 +241,7 @@ def choose_direction(body, sight):
             directions_priorities[k][1]  # Tertiary: lower secondary priority value
         )
     )
-    print("sorted_directions" + str(sorted_directions))
-    print("escolhida: " + sorted_directions[0])
+
     return best_direction(sorted_directions, body, sight)
 
 def best_direction(sorted_directions, snake_body, sight):
@@ -321,10 +318,7 @@ def best_direction(sorted_directions, snake_body, sight):
         else:
             return random.choice(["w", "d", "s", "a"])
     """
-    print(future_safe_moves)
-    print(safe_moves)
-    print(future_maybe_safe_moves)
-    print(maybe_safe_moves)
+
     # choose the safest direction
     for d in sorted_directions:
         if d in future_safe_moves:
@@ -395,9 +389,7 @@ async def agent_loop(server_address="localhost:8000", agent_name="student"):
                         current_aim = random.choice(listDir)
 
                 direction = {"cmd": "key", "key": current_aim}
-                print(direction)
-                print(directions_priorities)
-                print(state)
+
                 await websocket.send(json.dumps(direction))
 
             except websockets.exceptions.ConnectionClosedOK:
